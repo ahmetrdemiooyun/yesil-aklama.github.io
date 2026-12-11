@@ -1,0 +1,1434 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sürdürülebilirlik, Yeşil Aklama ve Genç Tüketiciler</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js (3D Simülasyon) & Tone.js (Ses Efektleri) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- MediaPipe Hands (El Hareketi Kontrolü) -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils@0.3.1675466862/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils@0.3.1675466124/drawing_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
+    <!-- Google Fonts: Inter & Palatino/Georgia uyumu -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --ink: #14281f;
+            --bg: #eaf0ea;
+            --card: #ffffff;
+            --mut: #51655a;
+            --lime: #a9d03a;
+            --blue: #1d3a5c;
+            --red: #b4432f;
+            --line: #cfdacf;
+        }
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --ink: #e6efe6;
+                --bg: #0f1a14;
+                --card: #16251c;
+                --mut: #9db3a5;
+                --line: #2a3f33;
+                --blue: #8fb7e6;
+            }
+        }
+        * { box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body {
+            margin: 0;
+            background-color: var(--bg);
+            color: var(--ink);
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            line-height: 1.65;
+            overflow-x: hidden;
+        }
+        h1, h2, h3, .serif-head {
+            font-family: Palatino, "Iowan Old Style", Georgia, serif;
+            line-height: 1.18;
+        }
+        /* Üst Navigasyon */
+        .sticky-nav {
+            position: sticky;
+            top: 0;
+            z-index: 40;
+            background-color: #14281f;
+            scrollbar-width: none;
+        }
+        .sticky-nav::-webkit-scrollbar { display: none; }
+        .sticky-nav a {
+            color: #eaf0ea;
+            text-decoration: none;
+            padding: 6px 14px;
+            border-radius: 999px;
+            white-space: nowrap;
+            font-size: 0.88rem;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+        .sticky-nav a:hover, .sticky-nav a:focus-visible {
+            background-color: var(--lime);
+            color: #14281f;
+            outline: none;
+        }
+        /* Kartlar ve İstatistik Çubukları */
+        .report-card {
+            background-color: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 16px;
+        }
+        .stat-bar-bg {
+            height: 12px;
+            background-color: var(--line);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+        .stat-bar-fill {
+            height: 100%;
+            border-radius: 999px;
+            transition: width 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        /* Alıntı Çizgisi */
+        blockquote {
+            margin: 0;
+            border-left: 4px solid var(--lime);
+            padding: 6px 0 6px 18px;
+            font-family: Palatino, Georgia, serif;
+            font-size: 1.08rem;
+        }
+        /* Oyun Kartı Animasyonu */
+        .game-card-anim {
+            transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+            touch-action: pan-y;
+        }
+        .swipe-left { transform: translateX(-120%) rotate(-14deg); opacity: 0; }
+        .swipe-right { transform: translateX(120%) rotate(14deg); opacity: 0; }
+        /* Etkileşimli Sahne Oynatıcı (Video Yedeği / Süre Sayacı) */
+        @keyframes sceneFloat {
+            0%, 100% { transform: translateY(0px) scale(1); }
+            50% { transform: translateY(-6px) scale(1.03); }
+        }
+        .scene-float { animation: sceneFloat 3.2s ease-in-out infinite; }
+        /* Canvas */
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+        .mirror-canvas { transform: scaleX(-1); }
+        /* Lightbox */
+        #lb {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.88);
+            display: none;
+            place-items: center;
+            z-index: 50;
+            padding: 16px;
+        }
+        #lb.on { display: grid; }
+    </style>
+</head>
+<body>
+
+    <!-- YAPISAL GEZİNTİ ÇUBUĞU -->
+    <nav class="sticky-nav flex items-center justify-between px-4 py-2.5 shadow-md" aria-label="Bölümler">
+        <div class="flex items-center gap-1.5 overflow-x-auto">
+            <a href="#ozet">Özet</a>
+            <a href="#harita">Zihin Haritası</a>
+            <a href="#veri">Veriler</a>
+            <a href="#gorsel">Görseller</a>
+            <a href="#video">Sahne Akışı</a>
+            <a href="#oyun">Eko-Dedektif</a>
+            <a href="#sim">3D Simülasyon</a>
+            <a href="#alinti">Alıntılar</a>
+            <a href="#kaynak">Kaynaklar</a>
+        </div>
+        <button onclick="downloadFullReportHTML()" class="ml-2 shrink-0 px-3 py-1.5 rounded-full bg-[#a9d03a] hover:bg-[#b8df46] text-[#14281f] text-xs font-bold transition shadow-sm">
+            ↓ Raporu İndir (.html)
+        </button>
+    </nav>
+
+    <!-- HERO BÖLÜMÜ -->
+    <header class="max-w-6xl mx-auto px-5 py-12 md:py-16 grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+        <div>
+            <span class="inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider mb-3 bg-[#a9d03a]/30 text-[#14281f] dark:text-[#a9d03a]">
+                TÜBİTAK 2204-A Kapsamlı Sentez Raporu
+            </span>
+            <h1 class="text-4xl sm:text-5xl font-bold mb-4">
+                Niyet var, davranış nerede?
+            </h1>
+            <p class="text-base sm:text-lg opacity-85 max-w-xl mb-6">
+                Sürdürülebilirlik bilinci, <strong>yeşil aklama (greenwashing)</strong> ve genç tüketicilerin tüketim davranışları üzerine kapsamlı bilgilendirme raporu: etkileşimli zihin haritası, ampirik veriler, <em>Eko-Dedektif</em> oyunu ve <em>3D yapısal ağ simülasyonuyla</em>.
+            </p>
+            <div class="flex flex-wrap gap-3">
+                <a href="#oyun" class="px-5 py-3 rounded-xl bg-[#14281f] text-[#eaf0ea] dark:bg-[#a9d03a] dark:text-[#14281f] font-bold text-sm shadow-md hover:opacity-90 transition">
+                    Eko-Dedektif Oyununu Başlat →
+                </a>
+                <a href="#sim" class="px-5 py-3 rounded-xl border border-current font-semibold text-sm hover:bg-black/5 dark:hover:bg-white/5 transition">
+                    3D Etki Ağını İncele
+                </a>
+            </div>
+        </div>
+
+        <!-- Hero Görseli: Niyet ve Eylemler Arasındaki Boşluk -->
+        <div class="report-card p-3 shadow-lg overflow-hidden">
+            <img src="Niyet ve Eylemler Arasındaki Boşluk.png"
+                 alt="Niyet ve Eylemler Arasındaki Boşluk İllüstrasyonu"
+                 onclick="openLightbox(this.src, 'Niyet ve Eylemler Arasındaki Boşluk')"
+                 class="w-full h-auto rounded-xl object-cover shadow-sm cursor-zoom-in"
+                 onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+            <svg style="display:none" viewBox="0 0 640 420" class="w-full h-auto rounded-xl" role="img" aria-label="Niyet ve Eylemler Arasındaki Boşluk İllüstrasyonu">
+                <defs>
+                    <linearGradient id="skyGrad" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="#d8ebd9"/>
+                        <stop offset="100%" stop-color="#eef5ee"/>
+                    </linearGradient>
+                    <linearGradient id="earthGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#4d7c5b"/>
+                        <stop offset="100%" stop-color="#243f2d"/>
+                    </linearGradient>
+                </defs>
+                <rect width="640" height="420" rx="16" fill="url(#skyGrad)"/>
+                <path d="M0,290 Q140,275 230,305 L210,420 L0,420 Z" fill="url(#earthGrad)"/>
+                <rect x="30" y="325" width="145" height="54" rx="10" fill="#d9b382" stroke="#6e4e2e" stroke-width="2"/>
+                <text x="102" y="348" text-anchor="middle" font-size="14" font-weight="bold" fill="#2d1e10">İyi Niyetler</text>
+                <text x="102" y="366" text-anchor="middle" font-size="11" fill="#4a331d">(Olumlu Tutum)</text>
+                <ellipse cx="145" cy="135" rx="115" ry="85" fill="#ffffff" stroke="#a9d03a" stroke-width="3"/>
+                <text x="145" y="115" text-anchor="middle" font-size="13" font-weight="bold" fill="#14281f">✓ Daha Yeşil Yaşa • Atığı Azalt</text>
+                <text x="145" y="145" text-anchor="middle" font-size="13" font-weight="bold" fill="#14281f">✓ Suyu Koru • Sürdürülebilir Seç</text>
+                <rect x="215" y="295" width="210" height="22" rx="6" fill="#9c6b3b" stroke="#5c3d1e" stroke-width="2"/>
+                <text x="320" y="280" text-anchor="middle" font-size="14" font-weight="800" fill="#b4432f">NİYET - DAVRANIŞ AÇIĞI</text>
+                <path d="M410,305 Q510,280 640,295 L640,420 L430,420 Z" fill="url(#earthGrad)"/>
+                <rect x="465" y="325" width="145" height="54" rx="10" fill="#d9b382" stroke="#6e4e2e" stroke-width="2"/>
+                <text x="537" y="348" text-anchor="middle" font-size="14" font-weight="bold" fill="#2d1e10">Günlük Alışkanlık</text>
+                <text x="537" y="366" text-anchor="middle" font-size="11" fill="#4a331d">(Fiili Davranış)</text>
+            </svg>
+            <p class="text-[11px] opacity-70 mt-2 text-center">Görsel 1: Niyet ve Eylemler Arasındaki Boşluk</p>
+        </div>
+    </header>
+
+    <!-- 1. YÖNETİCİ ÖZETİ -->
+    <section id="ozet" class="max-w-5xl mx-auto px-5 py-12">
+        <h2 class="text-2xl sm:text-3xl font-bold mb-2">Yönetici Özeti: 4 Temel Bulgu</h2>
+        <p class="opacity-75 mb-6 text-sm sm:text-base">Rapor kaynaklarının (Tunç Toptaş vd., 2026; Lu vd., 2022; Dao vd., 2026; Kurniawati vd., 2017) sentezinden çıkan ana sonuçlar:</p>
+        
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <article class="report-card p-5 shadow-sm">
+                <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 mb-2">1. Kavramsal Genişleme</span>
+                <h3 class="text-lg font-bold mb-2">Geri Dönüşümden Yaşam Biçimine</h3>
+                <p class="text-sm opacity-80">Erasmus+ projelerine katılan lise öğrencileri sürdürülebilirliği salt atık toplamaktan çıkarıp yavaş moda, ileri dönüşüm (upcycling) ve su verimliliği olarak yeniden yapılandırmaktadır.</p>
+            </article>
+
+            <article class="report-card p-5 shadow-sm">
+                <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-500/15 text-rose-700 dark:text-rose-300 mb-2">2. Yeşil Aklama Tepkisi</span>
+                <h3 class="text-lg font-bold mb-2">Yeşil Kuşkuculuk ve Risk</h3>
+                <p class="text-sm opacity-80">Muğlak ve kanıtsız çevreci iddialar, dijital okuryazarlığı yüksek Gen Z bireylerinde Yeşil Kuşkuculuk (GS) ve Algılanan Riski artırarak satın alma niyetini kırmaktadır.</p>
+            </article>
+
+            <article class="report-card p-5 shadow-sm">
+                <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 mb-2">3. Davranışsal Çelişki</span>
+                <h3 class="text-lg font-bold mb-2">Niyet-Davranış Açığı</h3>
+                <p class="text-sm opacity-80">Çevreye karşı olumlu tutumlar her zaman eyleme dönüşmemektedir; şarj cihazını prizde bırakma (%86) ve gündüz gereksiz aydınlatma (%75) yaygın olarak sürmektedir.</p>
+            </article>
+
+            <article class="report-card p-5 shadow-sm">
+                <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-500/15 text-sky-700 dark:text-sky-300 mb-2">4. Dönüştürücü Öğrenme</span>
+                <h3 class="text-lg font-bold mb-2">Deneyimsel Eğitimin Gücü</h3>
+                <p class="text-sm opacity-80">Saha temizliği, arıtma tesisi gözlemi, Eco-Fashion defileleri ve okul sürdürülebilirlik kulüpleri teorik bilgiyi kalıcı eylem yeterliğine dönüştürmektedir.</p>
+            </article>
+        </div>
+    </section>
+
+    <!-- 2. ETKİLEŞİMLİ ZİHİN HARİTASI -->
+    <section id="harita" class="max-w-5xl mx-auto px-5 py-12">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+                <h2 class="text-2xl sm:text-3xl font-bold">Kavramsal Zihin Haritası</h2>
+                <p class="text-sm opacity-75">NotebookLM Zihin Haritası diyagramı ve etkileşimli kavramsal ağ:</p>
+            </div>
+        </div>
+
+        <div class="report-card p-4 overflow-x-auto shadow-sm">
+            <img src="NotebookLM Mind Map.png"
+                 alt="Sürdürülebilirlik Bilinci ve Yeşil Aklama Zihin Haritası"
+                 onclick="openLightbox(this.src, 'Kavramsal Zihin Haritası')"
+                 class="w-full h-auto rounded-xl mx-auto cursor-zoom-in"
+                 onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+            <svg style="display:none" viewBox="0 0 980 480" class="w-[920px] max-w-none h-auto mx-auto" role="img" aria-label="Sürdürülebilirlik Bilinci ve Yeşil Aklama Zihin Haritası">
+                <g fill="none" stroke="#64748b" stroke-width="2" opacity="0.55">
+                    <path d="M210,240 C270,240 270,95 330,95"/>
+                    <path d="M210,240 C270,240 270,240 330,240"/>
+                    <path d="M210,240 C270,240 270,385 330,385"/>
+                </g>
+                <rect x="15" y="205" width="195" height="70" rx="14" fill="#14281f"/>
+                <text x="112" y="236" text-anchor="middle" font-size="13" font-weight="bold" fill="#a9d03a">Sürdürülebilirlik Bilinci</text>
+                <text x="112" y="255" text-anchor="middle" font-size="12" fill="#ffffff">ve Tüketim Davranışları</text>
+                <rect x="330" y="70" width="230" height="50" rx="12" fill="#1d3a5c"/>
+                <text x="445" y="100" text-anchor="middle" font-size="13" font-weight="bold" fill="#ffffff">1. Erasmus+ & Lise Deneyimleri</text>
+                <rect x="330" y="215" width="230" height="50" rx="12" fill="#b4432f"/>
+                <text x="445" y="245" text-anchor="middle" font-size="13" font-weight="bold" fill="#ffffff">2. Yeşil Aklama (Greenwashing)</text>
+                <rect x="330" y="360" width="230" height="50" rx="12" fill="#3f6212"/>
+                <text x="445" y="390" text-anchor="middle" font-size="13" font-weight="bold" fill="#ffffff">3. Niyet-Davranış Açığı (TPB)</text>
+            </svg>
+        </div>
+    </section>
+
+    <!-- 3. AMPİRİK VERİ GÖSTERGELERİ -->
+    <section id="veri" class="max-w-5xl mx-auto px-5 py-12">
+        <h2 class="text-2xl sm:text-3xl font-bold mb-2">Ampirik Bulgular ve Yapısal Etki Göstergeleri</h2>
+        <p class="text-sm opacity-75 mb-6">Kurniawati vd. (2017) öğrenci alışkanlık oranları ile Lu vd. (2022) ve Dao vd. (2026) PLS-SEM yol katsayıları:</p>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="report-card p-6 shadow-sm space-y-5">
+                <h3 class="text-lg font-bold border-b border-slate-200 dark:border-slate-700 pb-2">Niyet-Davranış Açığı Göstergeleri (Kurniawati vd., 2017)</h3>
+                <div>
+                    <div class="flex justify-between text-xs font-bold mb-1.5">
+                        <span>Tam Dolan Şarj Cihazını Prizden Çekmeme</span>
+                        <span class="text-[#b4432f]">%86</span>
+                    </div>
+                    <div class="stat-bar-bg"><div class="stat-bar-fill bg-[#b4432f]" style="width: 86%"></div></div>
+                </div>
+                <div>
+                    <div class="flex justify-between text-xs font-bold mb-1.5">
+                        <span>Gündüz Gereksiz Aydınlatma Kullanımı</span>
+                        <span class="text-amber-600">%75</span>
+                    </div>
+                    <div class="stat-bar-bg"><div class="stat-bar-fill bg-amber-500" style="width: 75%"></div></div>
+                </div>
+                <div>
+                    <div class="flex justify-between text-xs font-bold mb-1.5">
+                        <span>Tutumun Niyet Üzerindeki Doğrudan Etkisi (β)</span>
+                        <span class="text-emerald-700 dark:text-[#a9d03a]">0.369</span>
+                    </div>
+                    <div class="stat-bar-bg"><div class="stat-bar-fill bg-emerald-600" style="width: 74%"></div></div>
+                </div>
+            </div>
+
+            <div class="report-card p-6 shadow-sm space-y-5">
+                <h3 class="text-lg font-bold border-b border-slate-200 dark:border-slate-700 pb-2">Yeşil Aklama Yol Katsayıları (Lu vd., 2022)</h3>
+                <div>
+                    <div class="flex justify-between text-xs font-bold mb-1.5">
+                        <span>Yeşil Aklama → Yeşil Risk (β)</span>
+                        <span class="text-[#b4432f]">+0.680</span>
+                    </div>
+                    <div class="stat-bar-bg"><div class="stat-bar-fill bg-[#b4432f]" style="width: 68%"></div></div>
+                </div>
+                <div>
+                    <div class="flex justify-between text-xs font-bold mb-1.5">
+                        <span>Yeşil Aklama → Finansal Risk (β)</span>
+                        <span class="text-amber-600">+0.520</span>
+                    </div>
+                    <div class="stat-bar-bg"><div class="stat-bar-fill bg-amber-500" style="width: 52%"></div></div>
+                </div>
+                <div>
+                    <div class="flex justify-between text-xs font-bold mb-1.5">
+                        <span>Yeşil Risk → Yeşil Satın Alma Niyeti (β)</span>
+                        <span class="text-sky-600 dark:text-sky-400">-0.391</span>
+                    </div>
+                    <div class="stat-bar-bg"><div class="stat-bar-fill bg-sky-500" style="width: 61%"></div></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4. GÖRSEL REHBERLER (YÜKLEDİĞİNİZ İLLÜSTRASYONLAR) -->
+    <section id="gorsel" class="max-w-5xl mx-auto px-5 py-12">
+        <h2 class="text-2xl sm:text-3xl font-bold mb-2">Görsel Galeri: Sürdürülebilir Yaşam ve Yeşil Aklama</h2>
+        <p class="text-sm opacity-75 mb-6">Paylaştığınız tüm infografik ve illüstrasyonlar (büyütmek için görsellerin üzerine tıklayabilirsiniz):</p>
+
+        <!-- Ana Rehber Görseli: Sürdürülebilir Yaşam Rehberi -->
+        <div class="report-card p-4 shadow-sm mb-6">
+            <img src="Sürdürülebilir Yaşam Rehberi.png"
+                 alt="Sürdürülebilir Yaşam Rehberi"
+                 onclick="openLightbox(this.src, 'Sürdürülebilir Yaşam Rehberi')"
+                 class="w-full h-auto rounded-xl cursor-zoom-in shadow-sm"
+                 onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+            <svg style="display:none" viewBox="0 0 860 320" class="w-full h-auto rounded-xl" role="img" aria-label="Sürdürülebilir Yaşam Rehberi">
+                <rect width="860" height="320" rx="16" fill="#14281f"/>
+                <text x="430" y="150" text-anchor="middle" font-size="22" font-weight="bold" fill="#a9d03a">Sürdürülebilir Yaşam Rehberi</text>
+                <text x="430" y="185" text-anchor="middle" font-size="14" fill="#ffffff">Yavaş Moda • İleri Dönüşüm • Yağmur Suyu Hasadı • Bilinçli Tüketim</text>
+            </svg>
+            <p class="text-xs opacity-75 mt-2.5 text-center font-medium">Görsel 2: Sürdürülebilir Yaşam Rehberi (Proje Öncesi Dar Kalıplardan Bütüncül Yaşam Biçimine)</p>
+        </div>
+
+        <!-- Yüklediğiniz Diğer 3 Görsel -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="report-card p-4 shadow-sm flex flex-col justify-between">
+                <img src="Sürdürülebilirlik Atölyesinde Dönüşüm ve Yaratıcılık.png"
+                     alt="Sürdürülebilirlik Atölyesinde Dönüşüm ve Yaratıcılık"
+                     onclick="openLightbox(this.src, 'Sürdürülebilirlik Atölyesinde Dönüşüm ve Yaratıcılık')"
+                     class="w-full h-56 object-cover rounded-xl mb-3 cursor-zoom-in"
+                     onerror="this.onerror=null; this.src='https://placehold.co/600x400/14281f/a9d03a?text=Surdurulebilirlik+Atolyesi';">
+                <div>
+                    <h3 class="font-bold text-base mb-1">1. Atölyede Dönüşüm ve Yaratıcılık</h3>
+                    <p class="text-xs opacity-80">Gençlerin eski kot kumaşlardan yama yelek diktiği, kağıt-plastik-cam ayrıştırması yaptığı ve yağmur suyu filtrasyon sistemi kurduğu deneyimsel öğrenme atölyesi.</p>
+                </div>
+            </div>
+
+            <div class="report-card p-4 shadow-sm flex flex-col justify-between">
+                <img src="Yeşil Etiketlerin Ardındaki Gerçek.png"
+                     alt="Yeşil Etiketlerin Ardındaki Gerçek"
+                     onclick="openLightbox(this.src, 'Yeşil Etiketlerin Ardındaki Gerçek')"
+                     class="w-full h-56 object-cover rounded-xl mb-3 cursor-zoom-in"
+                     onerror="this.onerror=null; this.src='https://placehold.co/600x400/14281f/a9d03a?text=Yesil+Etiketlerin+Ardindaki+Gercek';">
+                <div>
+                    <h3 class="font-bold text-base mb-1">2. Yeşil Etiketlerin Ardındaki Gerçek</h3>
+                    <p class="text-xs opacity-80">"%100 Green" gibi kanıtsız etiketlerin genç tüketicilerde <em>Gerçek Etki?, Yüksek Fiyat?</em> ve <em>Güven Sorunu</em> sorularını tetiklemesi.</p>
+                </div>
+            </div>
+
+            <div class="report-card p-4 shadow-sm flex flex-col justify-between">
+                <img src="Yeşil Vaatten Kanıtlanmış Sürdürülebilirliğe.png"
+                     alt="Yeşil Vaatten Kanıtlanmış Sürdürülebilirliğe"
+                     onclick="openLightbox(this.src, 'Yeşil Vaatten Kanıtlanmış Sürdürülebilirliğe')"
+                     class="w-full h-56 object-cover rounded-xl mb-3 cursor-zoom-in"
+                     onerror="this.onerror=null; this.src='https://placehold.co/600x400/14281f/a9d03a?text=Yesil+Vaatten+Kanitlanmis+Surdurulebilirliğe';">
+                <div>
+                    <h3 class="font-bold text-base mb-1">3. Yeşil Vaatten Kanıtlanmış Sürdürülebilirliğe</h3>
+                    <p class="text-xs opacity-80">Yüzeysel "Eco-Friendly!" vaatlerinden FSC, OEKO-TEX, B-Corp sertifikaları ve ölçülebilir LCA verileri (-%62 karbon, -%75 su) ile şeffaf tedarik zincirine geçiş.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 5. YÜKLEDİĞİNİZ 4 VIDEO SAHNESİ -->
+    <section id="video" class="max-w-5xl mx-auto px-5 py-12">
+        <h2 class="text-2xl sm:text-3xl font-bold mb-2">Video Galerisi: 4 Sahne Hikayesi</h2>
+        <p class="text-sm opacity-75 mb-6">Yüklediğiniz dört video sahnesini (<code class="px-1.5 py-0.5 rounded bg-black/10 dark:bg-white/10">1..mp4</code> – <code class="px-1.5 py-0.5 rounded bg-black/10 dark:bg-white/10">4..mp4</code>) oynatabilir veya akışlarını inceleyebilirsiniz:</p>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- Sahne 1: 1..mp4 -->
+            <div class="report-card p-4 shadow-sm flex flex-col justify-between" data-scene="0" data-duration="8">
+                <div class="relative rounded-xl overflow-hidden bg-slate-900 mb-3 aspect-video flex items-center justify-center">
+                    <video id="vid-0" controls preload="auto" playsinline class="w-full h-full object-cover">
+                        <source src="1..mp4" type="video/mp4">
+                    </video>
+                    <div id="fallback-0" class="hidden absolute inset-0 bg-gradient-to-br from-rose-950 via-slate-900 to-emerald-950 text-white p-5 flex flex-col justify-between">
+                        <div class="flex items-center justify-between text-[11px]">
+                            <span class="px-2.5 py-0.5 rounded-full bg-rose-500/25 text-rose-200 font-bold">1..mp4 • SAHNE 1 (00:08)</span>
+                            <span class="opacity-75">Yeşil Aklama Etiketi</span>
+                        </div>
+                        <div class="text-center my-auto">
+                            <div class="scene-float inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-extrabold text-sm mb-2">
+                                <span>🌿</span>
+                                <span>"100% ECO-FRIENDLY" ETİKETİ</span>
+                            </div>
+                            <p id="caption-0" class="text-xs sm:text-sm font-medium text-slate-100">"Don't just look at the green tag. Look closer at the label."</p>
+                        </div>
+                        <div class="space-y-1.5">
+                            <div class="w-full h-1.5 bg-white/15 rounded-full overflow-hidden">
+                                <div id="prog-0" class="h-full bg-rose-400 transition-all duration-100" style="width:0%"></div>
+                            </div>
+                            <div class="flex items-center justify-between text-[11px]">
+                                <button type="button" onclick="toggleScenePlay(0)" id="playbtn-0" class="px-3 py-1 rounded-lg bg-white/15 hover:bg-white/25 font-bold">▶ Sahneyi Oynat</button>
+                                <span id="time-0" class="font-mono opacity-80">00:00 / 00:08</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <span class="text-[11px] font-bold uppercase text-rose-600 dark:text-rose-400">Sahne 1 (1..mp4) • Hızlı Moda & Yeşil Aklama</span>
+                    <h3 class="font-bold text-base mt-0.5 mb-1">"Don't just look at the green tag. Look closer at the label."</h3>
+                    <p class="text-xs opacity-80">Mağazada "%100 Eco-Friendly" yazılı yeşil yapraklı etiketin altındaki yüzeysel pazarlama illüzyonunun çözülmesi.</p>
+                </div>
+            </div>
+
+            <!-- Sahne 2: 2..mp4 -->
+            <div class="report-card p-4 shadow-sm flex flex-col justify-between" data-scene="1" data-duration="7">
+                <div class="relative rounded-xl overflow-hidden bg-slate-900 mb-3 aspect-video flex items-center justify-center">
+                    <video id="vid-1" controls preload="auto" playsinline class="w-full h-full object-cover">
+                        <source src="2..mp4" type="video/mp4">
+                    </video>
+                    <div id="fallback-1" class="hidden absolute inset-0 bg-gradient-to-br from-sky-950 via-slate-900 to-teal-950 text-white p-5 flex flex-col justify-between">
+                        <div class="flex items-center justify-between text-[11px]">
+                            <span class="px-2.5 py-0.5 rounded-full bg-sky-500/25 text-sky-200 font-bold">2..mp4 • SAHNE 2 (00:07)</span>
+                            <span class="opacity-75">QR & LCA Doğrulama</span>
+                        </div>
+                        <div class="text-center my-auto">
+                            <div class="scene-float inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-sky-500/20 border border-sky-400/40 text-sky-200 font-extrabold text-sm mb-2">
+                                <span>📲</span>
+                                <span>LIFE-CYCLE DATA VERIFIED</span>
+                            </div>
+                            <p id="caption-1" class="text-xs sm:text-sm font-medium text-slate-100">"Scan to see its journey. Real data, real impact."</p>
+                        </div>
+                        <div class="space-y-1.5">
+                            <div class="w-full h-1.5 bg-white/15 rounded-full overflow-hidden">
+                                <div id="prog-1" class="h-full bg-sky-400 transition-all duration-100" style="width:0%"></div>
+                            </div>
+                            <div class="flex items-center justify-between text-[11px]">
+                                <button type="button" onclick="toggleScenePlay(1)" id="playbtn-1" class="px-3 py-1 rounded-lg bg-white/15 hover:bg-white/25 font-bold">▶ Sahneyi Oynat</button>
+                                <span id="time-1" class="font-mono opacity-80">00:00 / 00:07</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <span class="text-[11px] font-bold uppercase text-sky-600 dark:text-sky-400">Sahne 2 (2..mp4) • Şeffaf Tedarik (QR & LCA)</span>
+                    <h3 class="font-bold text-base mt-0.5 mb-1">"Scan to see its journey. Real data, real impact."</h3>
+                    <p class="text-xs opacity-80">Paslanmaz çelik matara üzerindeki QR kod okutularak Yaşam Döngüsü (LCA) ve 3. taraf sertifika verilerinin doğrulanması.</p>
+                </div>
+            </div>
+
+            <!-- Sahne 3: 3..mp4 -->
+            <div class="report-card p-4 shadow-sm flex flex-col justify-between" data-scene="2" data-duration="7">
+                <div class="relative rounded-xl overflow-hidden bg-slate-900 mb-3 aspect-video flex items-center justify-center">
+                    <video id="vid-2" controls preload="auto" playsinline class="w-full h-full object-cover">
+                        <source src="3..mp4" type="video/mp4">
+                    </video>
+                    <div id="fallback-2" class="hidden absolute inset-0 bg-gradient-to-br from-amber-950 via-slate-900 to-emerald-950 text-white p-5 flex flex-col justify-between">
+                        <div class="flex items-center justify-between text-[11px]">
+                            <span class="px-2.5 py-0.5 rounded-full bg-amber-500/25 text-amber-200 font-bold">3..mp4 • SAHNE 3 (00:07)</span>
+                            <span class="opacity-75">Niyet-Davranış Açığı</span>
+                        </div>
+                        <div class="text-center my-auto">
+                            <div class="scene-float inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-amber-500/20 border border-amber-400/40 text-amber-200 font-extrabold text-sm mb-2">
+                                <span>🔌</span>
+                                <span>PRİZDEN ÇEK • BEZ ÇANTA AL</span>
+                            </div>
+                            <p id="caption-2" class="text-xs sm:text-sm font-medium text-slate-100">"Mind the Gap. Live the Change."</p>
+                        </div>
+                        <div class="space-y-1.5">
+                            <div class="w-full h-1.5 bg-white/15 rounded-full overflow-hidden">
+                                <div id="prog-2" class="h-full bg-amber-400 transition-all duration-100" style="width:0%"></div>
+                            </div>
+                            <div class="flex items-center justify-between text-[11px]">
+                                <button type="button" onclick="toggleScenePlay(2)" id="playbtn-2" class="px-3 py-1 rounded-lg bg-white/15 hover:bg-white/25 font-bold">▶ Sahneyi Oynat</button>
+                                <span id="time-2" class="font-mono opacity-80">00:00 / 00:07</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <span class="text-[11px] font-bold uppercase text-amber-600 dark:text-amber-400">Sahne 3 (3..mp4) • Niyet-Davranış Açığını Kapatmak</span>
+                    <h3 class="font-bold text-base mt-0.5 mb-1">"Mind the Gap. Live the Change."</h3>
+                    <p class="text-xs opacity-80">Prizde unutulan şarj adaptörünü çıkarıp köpük ambalaj yerine bez çanta kullanarak niyeti somut eyleme dönüştürme.</p>
+                </div>
+            </div>
+
+            <!-- Sahne 4: 4..mp4 -->
+            <div class="report-card p-4 shadow-sm flex flex-col justify-between" data-scene="3" data-duration="8">
+                <div class="relative rounded-xl overflow-hidden bg-slate-900 mb-3 aspect-video flex items-center justify-center">
+                    <video id="vid-3" controls preload="auto" playsinline class="w-full h-full object-cover">
+                        <source src="4..mp4" type="video/mp4">
+                    </video>
+                    <div id="fallback-3" class="hidden absolute inset-0 bg-gradient-to-br from-emerald-950 via-slate-900 to-teal-950 text-white p-5 flex flex-col justify-between">
+                        <div class="flex items-center justify-between text-[11px]">
+                            <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/25 text-emerald-200 font-bold">4..mp4 • SAHNE 4 (00:08)</span>
+                            <span class="opacity-75">İleri Dönüşüm & Su Hasadı</span>
+                        </div>
+                        <div class="text-center my-auto">
+                            <div class="scene-float inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-extrabold text-sm mb-2">
+                                <span>🧵💧</span>
+                                <span>UPCYCLING & RAINWATER</span>
+                            </div>
+                            <p id="caption-3" class="text-xs sm:text-sm font-medium text-slate-100">"Giving every piece a new life, saving every drop for tomorrow."</p>
+                        </div>
+                        <div class="space-y-1.5">
+                            <div class="w-full h-1.5 bg-white/15 rounded-full overflow-hidden">
+                                <div id="prog-3" class="h-full bg-emerald-400 transition-all duration-100" style="width:0%"></div>
+                            </div>
+                            <div class="flex items-center justify-between text-[11px]">
+                                <button type="button" onclick="toggleScenePlay(3)" id="playbtn-3" class="px-3 py-1 rounded-lg bg-white/15 hover:bg-white/25 font-bold">▶ Sahneyi Oynat</button>
+                                <span id="time-3" class="font-mono opacity-80">00:00 / 00:08</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <span class="text-[11px] font-bold uppercase text-emerald-700 dark:text-[#a9d03a]">Sahne 4 (4..mp4) • Deneyimsel Öğrenme & Kaynak Koruma</span>
+                    <h3 class="font-bold text-base mt-0.5 mb-1">"Giving every piece a new life, saving every drop for tomorrow."</h3>
+                    <p class="text-xs opacity-80">Lise öğrencilerinin atık kumaşlardan ileri dönüşüm yelek dikmesi ve yağmur suyu hasadı sistemiyle suyu koruması.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 6. EKO-DEDEKTİF: YEŞİL AKLAMA AVCISI OYUNU -->
+    <section id="oyun" class="max-w-3xl mx-auto px-5 py-12">
+        <div class="report-card p-6 sm:p-8 shadow-md">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <div>
+                    <span class="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-[#a9d03a]">Etkileşimli Laboratuvar</span>
+                    <h2 class="text-2xl sm:text-3xl font-bold">Eko-Dedektif: Yeşil Aklama Avcısı</h2>
+                </div>
+                <button id="mpToggleBtn" onclick="toggleMediaPipe()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold hover:bg-emerald-500/10 transition">
+                    <span id="mpStatusDot" class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+                    <span>El Kontrolü (Kamera)</span>
+                </button>
+            </div>
+
+            <!-- MediaPipe Kamera Paneli -->
+            <div id="mpCameraContainer" class="hidden mb-4 p-3 rounded-2xl bg-slate-900 text-white flex items-center gap-3">
+                <div class="relative w-28 h-20 rounded-xl overflow-hidden bg-black shrink-0">
+                    <video id="mpVideo" class="hidden" playsinline></video>
+                    <canvas id="mpCanvas" width="320" height="240" class="w-full h-full object-cover mirror-canvas"></canvas>
+                </div>
+                <div class="flex-1 text-xs">
+                    <div class="flex justify-between font-bold text-[#a9d03a] mb-1">
+                        <span>El Hareketi Aktif</span>
+                        <span id="mpGestureZone">El Bekleniyor...</span>
+                    </div>
+                    <p class="opacity-80 mb-1.5">Elini <strong>sola</strong> götürerek <em>Tuzak</em>, <strong>sağa</strong> götürerek <em>Gerçek</em> seçimi yap.</p>
+                    <div class="w-full h-2 bg-slate-700 rounded-full overflow-hidden">
+                        <div id="mpHoldBar" class="h-full bg-[#a9d03a]" style="width:0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Oyun HUD -->
+            <div id="gamePlayArea">
+                <div class="flex items-center justify-between text-xs font-bold mb-3 px-2">
+                    <span>Puan: <strong id="scoreDisplay" class="text-emerald-600 dark:text-[#a9d03a] text-base">0</strong></span>
+                    <span id="progressText">1 / 10</span>
+                    <span>Seri: <strong id="streakDisplay" class="text-amber-500 text-base">0x 🔥</strong></span>
+                </div>
+
+                <!-- Vaka Kartı -->
+                <div id="caseCard" class="game-card-anim p-5 rounded-2xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/50 mb-4">
+                    <div class="flex justify-between items-center text-xs mb-3">
+                        <span id="cardCategory" class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 font-bold">Kategori</span>
+                        <span id="cardSourceTag" class="opacity-70">Kaynak</span>
+                    </div>
+                    <div id="cardVisual" class="h-24 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex flex-col items-center justify-center mb-3">
+                        <!-- Dinamik rozet -->
+                    </div>
+                    <h3 id="cardTitle" class="text-lg font-bold mb-1.5">Vaka Başlığı</h3>
+                    <p id="cardDesc" class="text-sm opacity-85 leading-relaxed">Vaka açıklaması...</p>
+                </div>
+
+                <!-- Butonlar -->
+                <div class="grid grid-cols-2 gap-3">
+                    <button onclick="handleDecision(false)" class="py-3.5 px-4 rounded-xl bg-[#b4432f] hover:opacity-90 text-white font-bold text-sm transition shadow">
+                        ✕ Yeşil Aklama / Tuzak
+                    </button>
+                    <button onclick="handleDecision(true)" class="py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition shadow">
+                        ✓ Gerçek & Bilinçli
+                    </button>
+                </div>
+
+                <!-- Anlık Geri Bildirim Kutusu -->
+                <div id="gameFeedback" class="hidden mt-4 p-4 rounded-xl border text-sm">
+                    <p id="fbHeadline" class="font-bold mb-1"></p>
+                    <p id="fbBody" class="opacity-90 mb-2"></p>
+                    <p id="fbAcademic" class="text-xs italic opacity-75 mb-3"></p>
+                    <button onclick="nextCard()" class="w-full py-2.5 rounded-lg bg-[#14281f] text-white dark:bg-[#a9d03a] dark:text-[#14281f] font-bold text-xs">
+                        Sonraki Vakaya Geç →
+                    </button>
+                </div>
+            </div>
+
+            <!-- Oyun Sonu Özeti -->
+            <div id="gameEndArea" class="hidden text-center py-6">
+                <h3 id="rankTitle" class="text-2xl font-bold mb-2">Bilinçli Genç Tüketici 🌿</h3>
+                <p id="rankSummary" class="text-sm opacity-80 mb-5"></p>
+                <div class="grid grid-cols-3 gap-3 mb-5">
+                    <div class="p-3 rounded-xl bg-emerald-500/10">
+                        <span class="text-xs block opacity-75">Toplam Puan</span>
+                        <strong id="finalScore" class="text-xl">0</strong>
+                    </div>
+                    <div class="p-3 rounded-xl bg-amber-500/10">
+                        <span class="text-xs block opacity-75">Doğru Tespit</span>
+                        <strong id="finalAccuracy" class="text-xl">0/10</strong>
+                    </div>
+                    <div class="p-3 rounded-xl bg-sky-500/10">
+                        <span class="text-xs block opacity-75">En Yüksek Seri</span>
+                        <strong id="finalMaxStreak" class="text-xl">0x</strong>
+                    </div>
+                </div>
+                <button onclick="restartGame()" class="px-6 py-3 rounded-xl bg-emerald-600 text-white font-bold text-sm">
+                    Tekrar Oyna ↻
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- 7. THREE.JS 3D YAPISAL AĞ SİMÜLASYONU -->
+    <section id="sim" class="max-w-5xl mx-auto px-5 py-12">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+                <span class="text-xs font-bold uppercase tracking-wider text-sky-700 dark:text-sky-400">Etkileşimli Yapısal Model</span>
+                <h2 class="text-2xl sm:text-3xl font-bold">Gen Z Tüketim & Yeşil Aklama 3D Etki Ağı</h2>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="applyPreset('greenwashCrisis')" class="px-3 py-1.5 rounded-lg bg-[#b4432f]/15 text-[#b4432f] dark:text-rose-300 text-xs font-bold">
+                    Senaryo: Yeşil Aklama Krizi
+                </button>
+                <button onclick="applyPreset('erasmusTransform')" class="px-3 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 text-xs font-bold">
+                    Senaryo: Deneyimsel Eğitim
+                </button>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+            <!-- 3D Canvas Alanı -->
+            <div id="canvasWrapper" class="relative w-full min-h-[360px] rounded-2xl overflow-hidden bg-[#0d1d2a] border border-slate-700 shadow-md">
+                <canvas id="simCanvas"></canvas>
+                <div class="absolute top-3 left-3 bg-slate-900/80 text-slate-200 px-3 py-1.5 rounded-lg text-[11px] pointer-events-none">
+                    3D Ağı döndürmek için sürükleyin • Küre boyutları etki gücünü gösterir
+                </div>
+                <div class="absolute bottom-3 left-3 right-3 bg-slate-900/85 text-slate-200 p-2 rounded-lg flex flex-wrap gap-3 text-[11px]">
+                    <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></i>Yeşil Aklama & Risk</span>
+                    <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></i>Kuşkuculuk</span>
+                    <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-sky-400 inline-block"></i>Güven & Niyet</span>
+                    <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></i>Fiili Davranış</span>
+                </div>
+            </div>
+
+            <!-- Parametre Kontrolleri ve Canlı Çıktılar -->
+            <div class="report-card p-5 flex flex-col justify-between gap-4 shadow-sm">
+                <div class="space-y-3.5">
+                    <div>
+                        <div class="flex justify-between text-xs font-bold mb-1">
+                            <span>Yeşil Aklama Algısı (GWP)</span>
+                            <span id="valGreenwash" class="text-[#b4432f]">%65</span>
+                        </div>
+                        <input id="sliderGreenwash" type="range" min="0" max="100" value="65" class="w-full accent-[#b4432f]" oninput="updateSimulation()">
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs font-bold mb-1">
+                            <span>Gençlerin Çevre Bilgisi (EK - Düzenleyici)</span>
+                            <span id="valKnowledge" class="text-sky-600 dark:text-sky-400">%70</span>
+                        </div>
+                        <input id="sliderKnowledge" type="range" min="0" max="100" value="70" class="w-full accent-sky-600" oninput="updateSimulation()">
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs font-bold mb-1">
+                            <span>Deneyimsel Sürdürülebilirlik Eğitimi</span>
+                            <span id="valEducation" class="text-emerald-600 dark:text-[#a9d03a]">%40</span>
+                        </div>
+                        <input id="sliderEducation" type="range" min="0" max="100" value="40" class="w-full accent-emerald-600" oninput="updateSimulation()">
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs font-bold mb-1">
+                            <span>Dürtüsel Satın Alma Eğilimi</span>
+                            <span id="valImpulse" class="text-amber-600">%55</span>
+                        </div>
+                        <input id="sliderImpulse" type="range" min="0" max="100" value="55" class="w-full accent-amber-500" oninput="updateSimulation()">
+                    </div>
+                </div>
+
+                <!-- Çıktı Göstergeleri -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center pt-2 border-t border-slate-200 dark:border-slate-700">
+                    <div class="p-2 rounded-xl bg-amber-500/10">
+                        <span class="text-[10px] block opacity-75">Kuşkuculuk (GS)</span>
+                        <b id="outSkepticism" class="text-base text-amber-600">%0</b>
+                    </div>
+                    <div class="p-2 rounded-xl bg-rose-500/10">
+                        <span class="text-[10px] block opacity-75">Algılanan Risk</span>
+                        <b id="outRisk" class="text-base text-[#b4432f]">%0</b>
+                    </div>
+                    <div class="p-2 rounded-xl bg-sky-500/10">
+                        <span class="text-[10px] block opacity-75">Yeşil Güven</span>
+                        <b id="outTrust" class="text-base text-sky-600 dark:text-sky-400">%0</b>
+                    </div>
+                    <div class="p-2 rounded-xl bg-emerald-500/15">
+                        <span class="text-[10px] block opacity-75">Fiili Davranış</span>
+                        <b id="outBehavior" class="text-base text-emerald-700 dark:text-[#a9d03a]">%0</b>
+                    </div>
+                </div>
+
+                <p id="liveCommentary" class="text-xs opacity-85 p-3 rounded-xl bg-slate-500/5 border border-slate-500/15 leading-relaxed">
+                    Sistem analizi yükleniyor...
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- 8. DOĞRUDAN ÖĞRENCİ VE KURAMSAL ALINTILAR -->
+    <section id="alinti" class="max-w-5xl mx-auto px-5 py-12">
+        <h2 class="text-2xl sm:text-3xl font-bold mb-6">Sahadan Sesler: Lise Öğrencilerinin Anlatıları</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="report-card p-5">
+                <blockquote>
+                    "Projelerden önce sürdürülebilirliği daha çok geri dönüşümle sınırlı bir kavram olarak görüyordum. Projelerden sonra su tasarrufu, enerji verimliliği ve bilinçli tüketimin de bu yapının içinde olduğunu öğrendim."
+                    <small class="block text-xs opacity-70 mt-2 font-sans">— Katılımcı Ö5 (Tunç Toptaş vd., 2026)</small>
+                </blockquote>
+            </div>
+            <div class="report-card p-5">
+                <blockquote>
+                    "Su arıtma tesisini ziyaret ettiğimizde suyun temizlenmesinin ne kadar uzun ve zorlu bir süreç olduğunu gördüm. Bu da suyun aslında sınırsız olmadığını fark etmemi sağladı."
+                    <small class="block text-xs opacity-70 mt-2 font-sans">— Katılımcı Ö14 (Tunç Toptaş vd., 2026)</small>
+                </blockquote>
+            </div>
+            <div class="report-card p-5">
+                <blockquote>
+                    "Tüketim alışkanlıklarımı ciddi şekilde sorgulamama neden oldu. Bir şey almadan önce 'Buna gerçekten ihtiyacım var mı?' diye düşünmeye başladım."
+                    <small class="block text-xs opacity-70 mt-2 font-sans">— Katılımcı Ö18 (Tunç Toptaş vd., 2026)</small>
+                </blockquote>
+            </div>
+            <div class="report-card p-5">
+                <blockquote>
+                    "Tamamen çöpe gidecek naylon poşetlerin ve kumaş parçalarının dikim teknikleriyle aksesuara veya şık bir yeleğe dönüştüğü Eco Fashion atölyesi çok etkileyiciydi."
+                    <small class="block text-xs opacity-70 mt-2 font-sans">— Katılımcı Ö19 (Tunç Toptaş vd., 2026)</small>
+                </blockquote>
+            </div>
+        </div>
+    </section>
+
+    <!-- 9. KARŞILAŞTIRMALI METODOLOJİ TABLOSU -->
+    <section id="kaynak" class="max-w-5xl mx-auto px-5 py-12">
+        <h2 class="text-2xl sm:text-3xl font-bold mb-4">Kaynak Araştırmalarının Karşılaştırmalı Tablosu</h2>
+        <div class="report-card overflow-x-auto shadow-sm">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                <thead>
+                    <tr class="bg-[#14281f] text-[#eaf0ea]">
+                        <th class="p-3.5">Çalışma / Yazarlar</th>
+                        <th class="p-3.5">Örneklem</th>
+                        <th class="p-3.5">Yöntem</th>
+                        <th class="p-3.5">Temel Odak & Sonuç</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200 dark:divide-slate-700">
+                    <tr>
+                        <td class="p-3.5 font-bold">Tunç Toptaş vd. (2026)</td>
+                        <td class="p-3.5">25 Lise Öğrencisi (Türkiye)</td>
+                        <td class="p-3.5">Nitel Durum Çalışması (Odak Grup)</td>
+                        <td class="p-3.5">Erasmus+ projeleri ve somut saha deneyimleri sürdürülebilirlik algısını genişletir ve eylem niyetini artırır.</td>
+                    </tr>
+                    <tr>
+                        <td class="p-3.5 font-bold">Lu vd. (2022)</td>
+                        <td class="p-3.5">433 Tüketici (Çin)</td>
+                        <td class="p-3.5">Nicel Anket (PLS-SEM)</td>
+                        <td class="p-3.5">Hızlı modadaki yeşil aklama algısı finansal ve yeşil riski artırarak satın alma niyetini düşürür.</td>
+                    </tr>
+                    <tr>
+                        <td class="p-3.5 font-bold">Kurniawati vd. (2017)</td>
+                        <td class="p-3.5">825 Yeşil Okul Öğrencisi</td>
+                        <td class="p-3.5">Nicel Tarama (Yol Analizi)</td>
+                        <td class="p-3.5">Öğrencilerin yeşil tüketim davranışları düşüktür; tutum, niyet aracılığıyla davranışı daha güçlü etkiler.</td>
+                    </tr>
+                    <tr>
+                        <td class="p-3.5 font-bold">Dao vd. (2026)</td>
+                        <td class="p-3.5">Gen Z Tüketicileri (Vietnam)</td>
+                        <td class="p-3.5">Yapısal Model (TPB + Sinyal Teorisi)</td>
+                        <td class="p-3.5">Yeşil aklama kuşkuculuğu artırıp güveni yıkar; çevre bilgisi yüksek gençlerde kuşkuculuk daha şiddetlidir.</td>
+                    </tr>
+                    <tr>
+                        <td class="p-3.5 font-bold">Varghese vd.</td>
+                        <td class="p-3.5">Gen Z (Hindistan)</td>
+                        <td class="p-3.5">Literatür & Sektörel Analiz</td>
+                        <td class="p-3.5">Konaklama sektöründeki muğlak iddialar tüketici karmaşasına yol açarak yeşil marka değerini zedeler.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <footer class="text-center py-8 px-4 text-xs opacity-70 border-t border-slate-300/40 dark:border-slate-800">
+        Sürdürülebilirlik Bilinci, Yeşil Aklama (Greenwashing) ve Genç Tüketicilerin Tüketim Davranışları Raporu • İndirilebilir Tek Dosya Web Uygulaması
+    </footer>
+
+    <!-- Lightbox Modal (Görselleri Tam Ekran Büyütmek İçin) -->
+    <div id="lb" onclick="this.classList.remove('on')" role="dialog" aria-modal="true">
+        <div class="max-w-5xl w-full text-center" onclick="event.stopPropagation()">
+            <img id="lbImg" src="" alt="" class="max-h-[82vh] max-w-full mx-auto rounded-2xl shadow-2xl border border-white/20">
+            <p id="lbCaption" class="text-white text-sm font-semibold mt-3"></p>
+            <button onclick="document.getElementById('lb').classList.remove('on')" class="mt-2 px-4 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs font-bold">
+                Kapat (ESC)
+            </button>
+        </div>
+    </div>
+
+    <!-- Bildirim Kutusu -->
+    <div id="toastBox" class="fixed bottom-4 left-1/2 -translate-x-1/2 bg-[#14281f] text-white px-4 py-2.5 rounded-xl text-xs font-semibold shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 z-50">
+        Bilgi
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. LIGHTBOX KONTROLÜ & VİDEO SAHNE YÖNETİMİ
+        // =========================================================================
+        const sceneTimelines = [
+            { duration: 8, lines: ["00:00 — Mağazada '100% Eco-Friendly' yeşil etiket inceleniyor.", "00:04 — 'Don't just look at the green tag. Look closer at the label.'"] },
+            { duration: 7, lines: ["00:00 — Paslanmaz mataradaki QR kod telefonla taranıyor.", "00:03 — 'Scan to see its journey. Real data, real impact.'"] },
+            { duration: 7, lines: ["00:00 — Prizde kalan şarj cihazı çıkarılıyor, bez çanta alınıyor.", "00:04 — 'Mind the Gap. Live the Change.'"] },
+            { duration: 8, lines: ["00:00 — Atık kot kumaşlardan ileri dönüşüm yelek dikiliyor.", "00:04 — Yağmur suyu hasadı ile her damla su korunuyor."] }
+        ];
+        const sceneTimers = [null, null, null, null];
+        const sceneElapsed = [0, 0, 0, 0];
+
+        function activateSceneFallback(idx) {
+            const vid = document.getElementById(`vid-${idx}`);
+            const fb = document.getElementById(`fallback-${idx}`);
+            if (vid) vid.classList.add('hidden');
+            if (fb) fb.classList.remove('hidden');
+        }
+
+        function initVideoScenes() {
+            sceneTimelines.forEach((sc, idx) => {
+                const vid = document.getElementById(`vid-${idx}`);
+                if (!vid) return;
+                const checkStatus = () => {
+                    if (vid.networkState === HTMLMediaElement.NETWORK_NO_SOURCE || Number.isNaN(vid.duration) || vid.duration === 0) {
+                        activateSceneFallback(idx);
+                    }
+                };
+                vid.addEventListener('error', () => activateSceneFallback(idx));
+                vid.addEventListener('loadedmetadata', () => {
+                    if (!vid.duration || Number.isNaN(vid.duration) || vid.duration <= 0) {
+                        activateSceneFallback(idx);
+                    }
+                });
+                setTimeout(checkStatus, 900);
+            });
+        }
+
+        function toggleScenePlay(idx) {
+            const btn = document.getElementById(`playbtn-${idx}`);
+            const prog = document.getElementById(`prog-${idx}`);
+            const timeEl = document.getElementById(`time-${idx}`);
+            const capEl = document.getElementById(`caption-${idx}`);
+            const sc = sceneTimelines[idx];
+            if (!sc || !btn || !prog || !timeEl) return;
+
+            if (sceneTimers[idx]) {
+                clearInterval(sceneTimers[idx]);
+                sceneTimers[idx] = null;
+                btn.textContent = "▶ Sahneyi Oynat";
+                return;
+            }
+
+            btn.textContent = "❚❚ Duraklat";
+            if (sceneElapsed[idx] >= sc.duration) sceneElapsed[idx] = 0;
+
+            sceneTimers[idx] = setInterval(() => {
+                sceneElapsed[idx] += 0.1;
+                if (sceneElapsed[idx] >= sc.duration) {
+                    sceneElapsed[idx] = sc.duration;
+                    clearInterval(sceneTimers[idx]);
+                    sceneTimers[idx] = null;
+                    btn.textContent = "↻ Tekrar Oynat";
+                }
+                const pct = (sceneElapsed[idx] / sc.duration) * 100;
+                prog.style.width = `${pct}%`;
+                const curSec = Math.floor(sceneElapsed[idx]);
+                timeEl.textContent = `00:0${curSec} / 00:0${sc.duration}`;
+                if (capEl && sc.lines) {
+                    capEl.textContent = sceneElapsed[idx] < sc.duration / 2 ? sc.lines[0] : sc.lines[1];
+                }
+            }, 100);
+        }
+
+        function openLightbox(src, caption) {
+            const lb = document.getElementById('lb');
+            if (!lb) return;
+            document.getElementById('lbImg').src = src;
+            document.getElementById('lbCaption').textContent = caption || '';
+            lb.classList.add('on');
+        }
+
+        // =========================================================================
+        // 2. EKO-DEDEKTİF OYUNU (10 VAKA + MEDIAPIPE + DOKUNMATİK)
+        // =========================================================================
+        const gameCases = [
+            {
+                category: "Hızlı Moda & Etiket",
+                source: "Lu vd. (2022)",
+                title: "\"%100 Doğa Dostu Yeşil Koleksiyon\"",
+                description: "Etikette büyük bir yeşil yaprak basılı ve 'Doğa Dostu' yazıyor; ancak içerik etiketinde %80 sentetik polyester bulunuyor ve bağımsız hiçbir sertifika kodu yok.",
+                isGenuine: false,
+                badge: "DOĞA DOSTU*",
+                explanation: "Muğlak ifadeler ve kanıtsız yaprak logoları klasik bir Yeşil Aklama (Greenwashing) taktiğidir.",
+                academicNote: "Lu vd. (2022): Hızlı modadaki muğlak iddialar yeşil kuşkuculuğu ve algılanan riski artırır."
+            },
+            {
+                category: "İleri Dönüşüm (Upcycling)",
+                source: "Tunç Toptaş vd. (2026)",
+                title: "Atık Kumaşlardan Tasarım Yelek",
+                description: "Lise öğrencileri kullanılmayan eski kot pantolonları ve atık kumaş parçalarını söküp dikerek yeni bir yelek tasarlıyor ve okul defilesinde sergiliyor.",
+                isGenuine: true,
+                badge: "İLERİ DÖNÜŞÜM",
+                explanation: "Atığı çöp yerine kaynak olarak gören gerçek bir sürdürülebilir moda uygulamasıdır.",
+                academicNote: "Tunç Toptaş vd. (2026): Eco Fashion atölyeleri gençlerde ihtiyaç sorgulamasını güçlendirir."
+            },
+            {
+                category: "Niyet-Davranış Açığı",
+                source: "Kurniawati vd. (2017)",
+                title: "Prizde Unutulan Tam Dolu Şarj Cihazları",
+                description: "Bir öğrenci iklim krizine dikkat çeken gönderiler paylaşıyor ancak telefonu %100 dolduktan sonra adaptörü prizde bırakıyor ve gündüz ışığı açık tutuyor.",
+                isGenuine: false,
+                badge: "NİYET-DAVRANIŞ AÇIĞI",
+                explanation: "Olumlu tutum eyleme dönüşmemiştir. Prizde kalan adaptörler gizli enerji israfı yaratır.",
+                academicNote: "Kurniawati vd. (2017): Öğrencilerin %86'sı şarj cihazını prizden çekmemekte, %75'i gündüz ışık yakmaktadır."
+            },
+            {
+                category: "Şeffaf Tedarik Zinciri",
+                source: "Dao vd. (2026)",
+                title: "QR Kodlu & 3. Taraf Sertifikalı Matara",
+                description: "Matara üzerinde uluslararası GRS sertifika numarası ve üretimdeki karbon ayak izini gösteren şeffaf Yaşam Döngüsü (LCA) raporu bulunuyor.",
+                isGenuine: true,
+                badge: "DOĞRULANMIŞ LCA",
+                explanation: "Somut veriler ve bağımsız 3. taraf sertifikaları tüketiciye güven veren gerçek sürdürülebilirlik sinyalleridir.",
+                academicNote: "Dao vd. (2026): Doğrulanabilir sinyaller Yeşil Güveni (GT) artırarak fiili davranışı destekler."
+            },
+            {
+                category: "Turizm & Konaklama",
+                source: "Varghese vd.",
+                title: "\"Havlunu Yere Atma, Gezegeni Kurtar!\"",
+                description: "Otel odasına 'Doğayı koruduğumuz için havlularınızı her gün yıkamıyoruz' kartı koymuş; ancak otelde atık ayrıştırma yok ve tek kullanımlık plastikler kullanılıyor.",
+                isGenuine: false,
+                badge: "SEÇİCİ DİKKAT",
+                explanation: "İşletme kendi çamaşırhane maliyetini düşürmek için tek bir adımı tüm otel çevreciymiş gibi pazarlıyor.",
+                academicNote: "Varghese vd.: Yüzeysel iddialar tüketici karmaşasına yol açıp marka özdeğerini zedeler."
+            },
+            {
+                category: "Su Kaynakları & Gözlem",
+                source: "Tunç Toptaş vd. (2026)",
+                title: "Okul Bahçesinde Yağmur Suyu Hasadı",
+                description: "Su arıtma tesisini ziyaret edip temiz suyun zorlu sürecini gören öğrenciler, okul çatısından akan yağmur sularını depolayıp bahçe sulamada kullanıyor.",
+                isGenuine: true,
+                badge: "SU HASADI",
+                explanation: "Suyun sınırlı bir kaynak olduğunu sahada gözlemleyip kalıcı çözüme dönüştürmek gerçek sürdürülebilirliktir.",
+                academicNote: "Arıtma tesislerini inceleyen öğrenciler kısa duş ve yağmur suyu hasadı alışkanlığı kazanmıştır."
+            },
+            {
+                category: "Ambalaj & Atık Yönetimi",
+                source: "Kurniawati vd. (2017)",
+                title: "\"Eko-Lezzet\" Köpük (Styrofoam) Tabaklar",
+                description: "Doğada yüzyıllarca çözünmeyen beyaz köpük (Styrofoam) yemek kutularının üzerine yeşil renkte 'Geri Dönüştürülebilir Görünümlü' sahte ok işareti basılmış.",
+                isGenuine: false,
+                badge: "SAHTE SEMBOL",
+                explanation: "Köpük ambalajların geri dönüşümü çok zordur; üzerine yeşil sembol basılması yanıltıcıdır.",
+                academicNote: "Kurniawati vd. (2017): Öğrencilerin plastik geri dönüşüm sembollerini tanıma düzeyi düşüktür."
+            },
+            {
+                category: "Eleştirel Tüketim",
+                source: "Tunç Toptaş vd. (2026)",
+                title: "İndirimde 'Buna İhtiyacım Var mı?' Sorusu",
+                description: "Büyük indirim gününde beğendiği ayakkabıyı sepete ekleyen genç, 'Evde sağlam ayakkabım var, buna ihtiyacım var mı?' diyerek almaktan vazgeçiyor.",
+                isGenuine: true,
+                badge: "BİLİNÇLİ FREN",
+                explanation: "En sürdürülebilir ürün hiç üretilmeyen ve gereksiz yere alınmayan üründür!",
+                academicNote: "Lu vd. (2022) dürtüsel alımın riski artırdığını; Tunç Toptaş vd. ihtiyaç sorgulamanın israfı önlediğini gösterir."
+            },
+            {
+                category: "Kozmetik & İçerik Okuma",
+                source: "Dao vd. (2026)",
+                title: "\"%100 Doğal Bitkisel Özlü\" Şampuan",
+                description: "Şişe yemyeşil tasarlanmış ve 'Saf Doğa' yazıyor; ancak içerik listesinde sülfat ve mikroplastik türevleri var, sadece %0.1 bitki özü eklenmiş.",
+                isGenuine: false,
+                badge: "YEŞİL AMBALAJ",
+                explanation: "Ambalaj renginin yeşil olması ürünü çevreci yapmaz. Etiket arkasını okumak yeşil aklamayı boşa çıkarır.",
+                academicNote: "Dao vd. (2026): Çevre Bilgisi (EK) yüksek gençler muğlak mesajlara karşı daha kuşkucudur."
+            },
+            {
+                category: "Okul Kültürü & Süreklilik",
+                source: "UNESCO (2020) & Rapor Sentezi",
+                title: "Okul Sürdürülebilirlik Kulübü ve Tamir Atölyesi",
+                description: "Öğrenciler tek günlük kutlama yerine yıl boyu açık kalacak 'Onarım ve Bez Çanta Atölyesi' kurarak tüm akranlarını karar süreçlerine dahil ediyor.",
+                isGenuine: true,
+                badge: "KALICI EYLEM",
+                explanation: "Akran öğrenmesi ve sürekli kulüp faaliyetleri bilinci kalıcı yaşam biçimine dönüştürür.",
+                academicNote: "Kararlara katılım ve sosyal yayılım gençlerin eylem yeterliğini kalıcı olarak güçlendirir."
+            }
+        ];
+
+        let currentIndex = 0, score = 0, streak = 0, maxStreak = 0, correctCount = 0, isAnimating = false;
+
+        function renderCard() {
+            isAnimating = false;
+            const item = gameCases[currentIndex];
+            const card = document.getElementById('caseCard');
+            if (!card) return;
+            card.classList.remove('swipe-left', 'swipe-right');
+            card.style.transform = '';
+            card.style.opacity = '1';
+
+            document.getElementById('scoreDisplay').textContent = score;
+            document.getElementById('streakDisplay').textContent = `${streak}x 🔥`;
+            document.getElementById('progressText').textContent = `${currentIndex + 1} / ${gameCases.length}`;
+            document.getElementById('cardCategory').textContent = item.category;
+            document.getElementById('cardSourceTag').textContent = item.source;
+            document.getElementById('cardTitle').textContent = item.title;
+            document.getElementById('cardDesc').textContent = item.description;
+            document.getElementById('cardVisual').innerHTML = `
+                <span class="px-3 py-1 rounded-lg bg-[#14281f] text-[#a9d03a] text-xs font-extrabold tracking-wider">${item.badge}</span>
+            `;
+            document.getElementById('gameFeedback').classList.add('hidden');
+        }
+
+        function handleDecision(approved) {
+            if (isAnimating) return;
+            isAnimating = true;
+            const item = gameCases[currentIndex];
+            const card = document.getElementById('caseCard');
+            const isCorrect = (approved === item.isGenuine);
+
+            if (card) card.classList.add(approved ? 'swipe-right' : 'swipe-left');
+
+            if (isCorrect) {
+                streak++;
+                if (streak > maxStreak) maxStreak = streak;
+                correctCount++;
+                score += 100 + (streak - 1) * 20;
+            } else {
+                streak = 0;
+            }
+
+            document.getElementById('scoreDisplay').textContent = score;
+            document.getElementById('streakDisplay').textContent = `${streak}x 🔥`;
+
+            setTimeout(() => {
+                const fb = document.getElementById('gameFeedback');
+                fb.classList.remove('hidden');
+                fb.className = isCorrect
+                    ? "mt-4 p-4 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-sm"
+                    : "mt-4 p-4 rounded-xl border border-rose-500/40 bg-rose-500/10 text-sm";
+                document.getElementById('fbHeadline').textContent = isCorrect ? "✓ Doğru Analiz!" : "✕ Dikkat! Pazarlama veya Davranış Tuzağı";
+                document.getElementById('fbBody').textContent = item.explanation;
+                document.getElementById('fbAcademic').textContent = "Rapor Bulgusu: " + item.academicNote;
+            }, 260);
+        }
+
+        function nextCard() {
+            currentIndex++;
+            if (currentIndex < gameCases.length) {
+                renderCard();
+            } else {
+                document.getElementById('gamePlayArea').classList.add('hidden');
+                document.getElementById('gameEndArea').classList.remove('hidden');
+                document.getElementById('finalScore').textContent = score;
+                document.getElementById('finalAccuracy').textContent = `${correctCount}/${gameCases.length}`;
+                document.getElementById('finalMaxStreak').textContent = `${maxStreak}x`;
+                document.getElementById('rankTitle').textContent = correctCount >= 8 ? "Usta Eko-Dedektif 🏆" : (correctCount >= 5 ? "Bilinçli Genç Tüketici 🌿" : "Gelişmekte Olan Eko-Gözlemci 🔍");
+                document.getElementById('rankSummary').textContent = "Rapor bulgularına dayalı 10 vakayı tamamladın. Yüksek çevre bilginle yeşil aklamaya karşı direncini test ettin.";
+            }
+        }
+
+        function restartGame() {
+            currentIndex = 0; score = 0; streak = 0; maxStreak = 0; correctCount = 0;
+            document.getElementById('gameEndArea').classList.add('hidden');
+            document.getElementById('gamePlayArea').classList.remove('hidden');
+            renderCard();
+        }
+
+        // Dokunmatik Kaydırma ve Klavye Desteği
+        const cardEl = document.getElementById('caseCard');
+        let startX = 0, currentX = 0, isDragging = false;
+        if (cardEl) {
+            cardEl.addEventListener('touchstart', (e) => {
+                if (isAnimating) return;
+                startX = e.touches[0].clientX;
+                isDragging = true;
+            }, { passive: true });
+            cardEl.addEventListener('touchmove', (e) => {
+                if (!isDragging || isAnimating) return;
+                currentX = e.touches[0].clientX - startX;
+                cardEl.style.transform = `translateX(${currentX}px) rotate(${currentX * 0.04}deg)`;
+            }, { passive: true });
+            cardEl.addEventListener('touchend', () => {
+                if (!isDragging || isAnimating) return;
+                isDragging = false;
+                if (currentX < -75) handleDecision(false);
+                else if (currentX > 75) handleDecision(true);
+                else cardEl.style.transform = '';
+                currentX = 0;
+            });
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                const lb = document.getElementById('lb');
+                if (lb) lb.classList.remove('on');
+            }
+            const fbEl = document.getElementById('gameFeedback');
+            const endEl = document.getElementById('gameEndArea');
+            if (!fbEl || !endEl) return;
+            const fbOpen = !fbEl.classList.contains('hidden');
+            const endOpen = !endEl.classList.contains('hidden');
+            if (endOpen) return;
+            if (fbOpen && e.key === 'Enter') { e.preventDefault(); nextCard(); }
+            else if (!fbOpen && !isAnimating) {
+                if (e.key === 'ArrowLeft') handleDecision(false);
+                if (e.key === 'ArrowRight') handleDecision(true);
+            }
+        });
+
+        // =========================================================================
+        // 3. MEDIAPIPE HANDS (EL HAREKETİ İLE KONTROL)
+        // =========================================================================
+        let mpActive = false, mpHands = null, mpCamera = null, holdDir = null, holdStart = 0;
+
+        async function toggleMediaPipe() {
+            const container = document.getElementById('mpCameraContainer');
+            const dot = document.getElementById('mpStatusDot');
+            if (mpActive) {
+                mpActive = false;
+                if (mpCamera) { try { await mpCamera.stop(); } catch (e) {} mpCamera = null; }
+                const v = document.getElementById('mpVideo');
+                if (v && v.srcObject) { v.srcObject.getTracks().forEach(t => t.stop()); v.srcObject = null; }
+                container.classList.add('hidden');
+                dot.className = "w-2.5 h-2.5 rounded-full bg-slate-400";
+                return;
+            }
+            if (typeof Hands === 'undefined' || typeof Camera === 'undefined') {
+                showToast("MediaPipe kütüphanesi yüklenemedi.");
+                return;
+            }
+            try {
+                container.classList.remove('hidden');
+                dot.className = "w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse";
+                const videoEl = document.getElementById('mpVideo');
+                const canvasEl = document.getElementById('mpCanvas');
+                const ctx = canvasEl.getContext('2d');
+
+                if (!mpHands) {
+                    mpHands = new Hands({ locateFile: (f) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/${f}` });
+                    mpHands.setOptions({ maxNumHands: 1, modelComplexity: 1, minDetectionConfidence: 0.65, minTrackingConfidence: 0.6 });
+                    mpHands.onResults((res) => {
+                        ctx.save();
+                        ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
+                        ctx.drawImage(res.image, 0, 0, canvasEl.width, canvasEl.height);
+                        const zone = document.getElementById('mpGestureZone');
+                        const bar = document.getElementById('mpHoldBar');
+
+                        if (res.multiHandLandmarks && res.multiHandLandmarks.length > 0) {
+                            const lm = res.multiHandLandmarks[0];
+                            if (typeof drawConnectors !== 'undefined') {
+                                drawConnectors(ctx, lm, HAND_CONNECTIONS, { color: '#a9d03a', lineWidth: 2 });
+                            }
+                            const px = lm[9].x, py = lm[9].y;
+                            let dir = py < 0.22 ? 'up' : (px > 0.65 ? 'left' : (px < 0.35 ? 'right' : null));
+                            if (dir) {
+                                if (holdDir !== dir) { holdDir = dir; holdStart = Date.now(); }
+                                const pct = Math.min(100, ((Date.now() - holdStart) / 850) * 100);
+                                bar.style.width = `${pct}%`;
+                                zone.textContent = dir === 'left' ? "← TUZAK" : (dir === 'right' ? "GERÇEK →" : "↑ SONRAKİ");
+                                if (pct >= 100) {
+                                    holdDir = null; bar.style.width = '0%';
+                                    const fbOpen = !document.getElementById('gameFeedback').classList.contains('hidden');
+                                    if (fbOpen && (dir === 'up' || dir === 'right')) nextCard();
+                                    else if (!fbOpen && !isAnimating) {
+                                        if (dir === 'left') handleDecision(false);
+                                        if (dir === 'right') handleDecision(true);
+                                    }
+                                }
+                            } else { holdDir = null; bar.style.width = '0%'; zone.textContent = "Merkez"; }
+                        } else { holdDir = null; bar.style.width = '0%'; zone.textContent = "El Bekleniyor..."; }
+                        ctx.restore();
+                    });
+                }
+
+                mpCamera = new Camera(videoEl, {
+                    onFrame: async () => {
+                        if (mpActive && mpHands && videoEl.readyState >= 2) {
+                            try { await mpHands.send({ image: videoEl }); } catch (e) {}
+                        }
+                    },
+                    width: 320, height: 240
+                });
+                mpActive = true;
+                await mpCamera.start();
+                dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-500";
+                showToast("Kamera El Kontrolü Aktif ✋");
+            } catch (err) {
+                mpActive = false; container.classList.add('hidden');
+                dot.className = "w-2.5 h-2.5 rounded-full bg-rose-500";
+                showToast("Kamera izni alınamadı.");
+            }
+        }
+
+        // =========================================================================
+        // 4. THREE.JS 3D YAPISAL ETKİ AĞI SİMÜLASYONU
+        // =========================================================================
+        let simState = { gwp: 65, ek: 70, edu: 40, impulse: 55, skepticism: 0, risk: 0, trust: 0, intention: 0, gap: 0, behavior: 0 };
+        let scene, camera, renderer, networkGroup, nodes = {}, particles = [], isMouseDown = false, prevMouse = { x: 0, y: 0 };
+
+        function updateSimulation() {
+            simState.gwp = parseInt(document.getElementById('sliderGreenwash').value, 10);
+            simState.ek = parseInt(document.getElementById('sliderKnowledge').value, 10);
+            simState.edu = parseInt(document.getElementById('sliderEducation').value, 10);
+            simState.impulse = parseInt(document.getElementById('sliderImpulse').value, 10);
+
+            document.getElementById('valGreenwash').textContent = `%${simState.gwp}`;
+            document.getElementById('valKnowledge').textContent = `%${simState.ek}`;
+            document.getElementById('valEducation').textContent = `%${simState.edu}`;
+            document.getElementById('valImpulse').textContent = `%${simState.impulse}`;
+
+            const mod = 1 + (simState.ek / 100) * 0.45;
+            simState.skepticism = Math.min(100, Math.round(simState.gwp * 0.72 * mod));
+            simState.risk = Math.max(5, Math.min(100, Math.round(simState.gwp * 0.65 + simState.impulse * 0.28 - simState.edu * 0.12)));
+            simState.trust = Math.max(5, Math.min(100, Math.round(75 - simState.gwp * 0.68 + simState.edu * 0.35)));
+            simState.intention = Math.max(8, Math.min(100, Math.round(50 + simState.trust * 0.45 - simState.skepticism * 0.25 - simState.risk * 0.2 + simState.edu * 0.25)));
+            simState.gap = Math.max(5, Math.min(85, Math.round(55 - simState.edu * 0.48 + simState.impulse * 0.25 - simState.ek * 0.12)));
+            simState.behavior = Math.max(5, Math.min(98, Math.round(simState.intention * (1 - simState.gap / 135) + simState.edu * 0.22)));
+
+            document.getElementById('outSkepticism').textContent = `%${simState.skepticism}`;
+            document.getElementById('outRisk').textContent = `%${simState.risk}`;
+            document.getElementById('outTrust').textContent = `%${simState.trust}`;
+            document.getElementById('outBehavior').textContent = `%${simState.behavior}`;
+
+            const comm = document.getElementById('liveCommentary');
+            if (simState.gwp >= 70 && simState.ek >= 65) {
+                comm.textContent = `Yüksek Yeşil Aklama ve yüksek Çevre Bilgisi çakıştı! Dao vd. (2026) modelindeki gibi şiddetli Yeşil Kuşkuculuk (%${simState.skepticism}) oluştu ve Yeşil Güven %${simState.trust} seviyesine geriledi.`;
+            } else if (simState.edu >= 75 && simState.gwp <= 35) {
+                comm.textContent = `Deneyimsel eğitim ve şeffaflık zirvede! Niyet-Davranış Açığı %${simState.gap} seviyesine indi ve fiili yeşil tüketim davranışı %${simState.behavior} oranına yükseldi.`;
+            } else {
+                comm.textContent = `Mevcut dengede Niyet-Davranış Açığı %${simState.gap} düzeyinde. Deneyimsel eğitim arttıkça bilgi kalıcı eyleme dönüşür.`;
+            }
+
+            if (nodes.gwp) {
+                const scales = {
+                    gwp: 0.55 + (simState.gwp / 100) * 0.9,
+                    edu: 0.55 + (simState.edu / 100) * 0.9,
+                    skepticism: 0.55 + (simState.skepticism / 100) * 0.9,
+                    risk: 0.55 + (simState.risk / 100) * 0.9,
+                    trust: 0.55 + (simState.trust / 100) * 0.9,
+                    intention: 0.55 + (simState.intention / 100) * 0.9,
+                    behavior: 0.55 + (simState.behavior / 100) * 1.1
+                };
+                Object.keys(scales).forEach(k => nodes[k].scale.set(scales[k], scales[k], scales[k]));
+            }
+        }
+
+        function applyPreset(type) {
+            if (type === 'greenwashCrisis') {
+                document.getElementById('sliderGreenwash').value = 88;
+                document.getElementById('sliderKnowledge').value = 85;
+                document.getElementById('sliderEducation').value = 25;
+                document.getElementById('sliderImpulse').value = 75;
+            } else {
+                document.getElementById('sliderGreenwash').value = 20;
+                document.getElementById('sliderKnowledge').value = 85;
+                document.getElementById('sliderEducation').value = 90;
+                document.getElementById('sliderImpulse').value = 20;
+            }
+            updateSimulation();
+        }
+
+        function initThreeJS() {
+            const container = document.getElementById('canvasWrapper');
+            const canvas = document.getElementById('simCanvas');
+            if (!container || !canvas || typeof THREE === 'undefined') return;
+
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(50, container.clientWidth / container.clientHeight, 0.1, 100);
+            camera.position.set(0, 1.2, 13.5);
+
+            renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+            scene.add(new THREE.AmbientLight(0xffffff, 0.8));
+            const pl = new THREE.PointLight(0xa9d03a, 1.6, 30);
+            pl.position.set(5, 6, 8);
+            scene.add(pl);
+
+            networkGroup = new THREE.Group();
+            scene.add(networkGroup);
+
+            const cfg = [
+                { key: 'gwp', pos: [-4.6, 1.5, 0], color: 0xf43f5e },
+                { key: 'edu', pos: [-4.6, -1.7, 0.6], color: 0x10b981 },
+                { key: 'skepticism', pos: [-1.1, 2.2, -0.6], color: 0xfbbf24 },
+                { key: 'risk', pos: [-1.1, 0, 1.0], color: 0xfb7185 },
+                { key: 'trust', pos: [-1.1, -2.1, -0.4], color: 0x38bdf8 },
+                { key: 'intention', pos: [2.2, 0.3, 0.3], color: 0x60a5fa },
+                { key: 'behavior', pos: [5.1, 0, -0.2], color: 0xa9d03a }
+            ];
+
+            cfg.forEach(c => {
+                const mesh = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.62, 24, 24),
+                    new THREE.MeshStandardMaterial({ color: c.color, emissive: c.color, emissiveIntensity: 0.3 })
+                );
+                mesh.position.set(...c.pos);
+                networkGroup.add(mesh);
+                nodes[c.key] = mesh;
+            });
+
+            const links = [
+                ['gwp', 'skepticism'], ['gwp', 'risk'], ['gwp', 'trust'],
+                ['edu', 'trust'], ['edu', 'behavior'],
+                ['skepticism', 'intention'], ['risk', 'intention'], ['trust', 'intention'],
+                ['intention', 'behavior']
+            ];
+            links.forEach(([a, b]) => {
+                const p1 = nodes[a].position, p2 = nodes[b].position;
+                const line = new THREE.Line(
+                    new THREE.BufferGeometry().setFromPoints([p1, p2]),
+                    new THREE.LineBasicMaterial({ color: 0x475569 })
+                );
+                networkGroup.add(line);
+                const dot = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 8), new THREE.MeshBasicMaterial({ color: 0xa9d03a }));
+                networkGroup.add(dot);
+                particles.push({ mesh: dot, start: p1, end: p2, t: Math.random() });
+            });
+
+            canvas.addEventListener('mousedown', (e) => { isMouseDown = true; prevMouse = { x: e.clientX, y: e.clientY }; });
+            window.addEventListener('mouseup', () => { isMouseDown = false; });
+            window.addEventListener('mousemove', (e) => {
+                if (!isMouseDown) return;
+                networkGroup.rotation.y += (e.clientX - prevMouse.x) * 0.007;
+                prevMouse = { x: e.clientX, y: e.clientY };
+            });
+
+            window.addEventListener('resize', () => {
+                camera.aspect = container.clientWidth / container.clientHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(container.clientWidth, container.clientHeight);
+            });
+
+            updateSimulation();
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            if (!isMouseDown && networkGroup) {
+                networkGroup.rotation.y = Math.sin(Date.now() * 0.0006) * 0.2;
+            }
+            particles.forEach(p => {
+                p.t += 0.01;
+                if (p.t > 1) p.t = 0;
+                p.mesh.position.lerpVectors(p.start, p.end, p.t);
+            });
+            if (renderer && scene && camera) renderer.render(scene, camera);
+        }
+
+        // =========================================================================
+        // 5. TEMİZ HTML İNDİRME & BAŞLANGIÇ
+        // =========================================================================
+        const CLEAN_HTML_SNAPSHOT = document.documentElement.outerHTML;
+
+        function downloadFullReportHTML() {
+            try {
+                const blob = new Blob(["<!DOCTYPE html>\n" + CLEAN_HTML_SNAPSHOT], { type: "text/html;charset=utf-8" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = "Surdurulebilirlik_ve_Yesil_Aklama_Raporu.html";
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                showToast("Tüm rapor, oyun ve 3D simülasyon tek dosya olarak indirildi! 📥");
+            } catch (e) {
+                showToast("İndirme başlatılamadı.");
+            }
+        }
+
+        function showToast(msg) {
+            const box = document.getElementById('toastBox');
+            box.textContent = msg;
+            box.style.opacity = '1';
+            setTimeout(() => { box.style.opacity = '0'; }, 2800);
+        }
+
+        window.onload = function () {
+            initVideoScenes();
+            renderCard();
+            initThreeJS();
+            animate();
+        };
+    </script>
+</body>
+</html>
